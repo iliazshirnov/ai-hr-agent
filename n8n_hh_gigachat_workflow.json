@@ -1,0 +1,254 @@
+{
+  "name": "HH → GigaChat: скрининг откликов",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "name": "Расписание",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.hh.ru/negotiations/response?page=0&per_page=20",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.HH_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "User-Agent",
+              "value": "HR-Agent/1.0 (you@example.com)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "name": "HH Отклики",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const list = ($json.items || []);\nif (list.length === 0) return [];\nreturn list.map(n => ({ json: n }));"
+      },
+      "id": "b0000000-0000-4000-8000-000000000003",
+      "name": "Разбить на items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.hh.ru/resumes/{{ $json.resume.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.HH_ACCESS_TOKEN }}"
+            },
+            {
+              "name": "User-Agent",
+              "value": "HR-Agent/1.0 (you@example.com)"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000004",
+      "name": "HH Резюме",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ngw.devices.sberbank.ru:9443/api/v2/oauth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Basic {{ $env.GIGACHAT_BASIC_AUTH }}"
+            },
+            {
+              "name": "RqUID",
+              "value": "e0c5a8b2-3d4f-4a6b-9c1d-2e3f4a5b6c7d"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "scope",
+              "value": "GIGACHAT_API_PERS"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000005",
+      "name": "GigaChat Token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://gigachat.devices.sberbank.ru/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.access_token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'GigaChat', temperature: 0, messages: [ { role: 'system', content: 'Ты — опытный рекрутёр. Оцени кандидата по вакансии. Верни ТОЛЬКО валидный JSON без markdown-разметки, строго такой структуры: { total_score, criteria_scores, matched, missing, red_flags, action, clarifying_questions, summary }. action: shortlist при total_score >= 70, clarify при 40-69, reject при < 40. Не учитывай пол, возраст, национальность и прочие неотносимые признаки.' }, { role: 'user', content: 'Вакансия: Продавец-консультант. Требования: опыт продаж от 1 года, работа с кассой, сменный график. Данные кандидата: ' + JSON.stringify($('HH Резюме').item.json) } ] }) }}",
+        "options": {}
+      },
+      "id": "b0000000-0000-4000-8000-000000000006",
+      "name": "GigaChat Score",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = '';\ntry { raw = $json.choices[0].message.content; } catch (e) { raw = String($json); }\nlet parsed;\ntry {\n  const cleaned = raw.replace(/```(?:json)?/gi, '').trim();\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  return [{ json: { valid: false, action: 'fallback', raw, negotiation_id: $('Разбить на items').item.json.id } }];\n}\nconst ok = typeof parsed.total_score === 'number' && ['shortlist','clarify','reject'].includes(parsed.action);\nreturn [{ json: { ...parsed, valid: ok, negotiation_id: $('Разбить на items').item.json.id } }];"
+      },
+      "id": "b0000000-0000-4000-8000-000000000007",
+      "name": "Парсинг",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Расписание": {
+      "main": [
+        [
+          {
+            "node": "HH Отклики",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HH Отклики": {
+      "main": [
+        [
+          {
+            "node": "Разбить на items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Разбить на items": {
+      "main": [
+        [
+          {
+            "node": "HH Резюме",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HH Резюме": {
+      "main": [
+        [
+          {
+            "node": "GigaChat Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GigaChat Token": {
+      "main": [
+        [
+          {
+            "node": "GigaChat Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GigaChat Score": {
+      "main": [
+        [
+          {
+            "node": "Парсинг",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

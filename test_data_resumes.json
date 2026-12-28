@@ -1,0 +1,134 @@
+[
+  {
+    "id": "test-1",
+    "first_name": "Мария",
+    "last_name": "Петрова",
+    "title": "Продавец-консультант",
+    "total_experience": {
+      "months": 72
+    },
+    "skills": [
+      {
+        "name": "Работа с кассой"
+      },
+      {
+        "name": "1С:Розница"
+      },
+      {
+        "name": "Мерчандайзинг"
+      },
+      {
+        "name": "Консультирование"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Магазин одежды",
+        "position": "Продавец-консультант",
+        "start": "2022-03-01",
+        "end": null,
+        "description": "консультирование покупателей, работа на кассе, выкладка товара"
+      }
+    ],
+    "education": {
+      "level": {
+        "name": "Среднее специальное"
+      }
+    },
+    "contact": [
+      {
+        "type": {
+          "id": "email"
+        },
+        "value": "m.petrova@mail.ru"
+      }
+    ],
+    "area": {
+      "name": "Москва"
+    }
+  },
+  {
+    "id": "test-2",
+    "first_name": "Алексей",
+    "last_name": "Сидоров",
+    "title": "Продавец-консультант",
+    "total_experience": {
+      "months": 10
+    },
+    "skills": [
+      {
+        "name": "Продажи"
+      },
+      {
+        "name": "Работа с клиентами"
+      }
+    ],
+    "experience": [
+      {
+        "company": "Магазин техники",
+        "position": "Продавец",
+        "start": "2024-01-01",
+        "end": null,
+        "description": "продажи бытовой техники, консультирование"
+      }
+    ],
+    "education": {
+      "level": {
+        "name": "Высшее"
+      }
+    },
+    "contact": [
+      {
+        "type": {
+          "id": "email"
+        },
+        "value": "a.sidorov@mail.ru"
+      }
+    ],
+    "area": {
+      "name": "Санкт-Петербург"
+    }
+  },
+  {
+    "id": "test-3",
+    "first_name": "Ольга",
+    "last_name": "Кузнецова",
+    "title": "Бухгалтер",
+    "total_experience": {
+      "months": 96
+    },
+    "skills": [
+      {
+        "name": "1С:Бухгалтерия"
+      },
+      {
+        "name": "Налоговая отчётность"
+      }
+    ],
+    "experience": [
+      {
+        "company": "ООО Ромашка",
+        "position": "Бухгалтер",
+        "start": "2018-06-01",
+        "end": null,
+        "description": "ведение бухгалтерского и налогового учёта"
+      }
+    ],
+    "education": {
+      "level": {
+        "name": "Высшее"
+      }
+    },
+    "contact": [
+      {
+        "type": {
+          "id": "email"
+        },
+        "value": "o.kuznecova@mail.ru"
+      }
+    ],
+    "area": {
+      "name": "Москва"
+    }
+  }
+]
